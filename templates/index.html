@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f4ef">
+    <meta name="description" content="Extract a color palette and preview an accessible website theme from a JPG, PNG, or WebP image.">
+    <title>PalettePilot: Image to theme studio</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </head>
+  <body data-mode="light">
+    <a class="skip-link" href="#workspace">Skip to palette studio</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="PalettePilot home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>PalettePilot</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-note">Image to theme studio</span>
+      </a>
+      <div class="header-actions">
+        <button class="button button-quiet" id="copy-css" type="button" disabled>
+          <span class="icon" aria-hidden="true">⌘</span>
+          Copy CSS
+        </button>
+        <div class="export-wrap">
+          <button class="button button-primary" id="export-toggle" type="button" aria-expanded="false" aria-controls="export-menu" disabled>
+            Export <span aria-hidden="true">⌄</span>
+          </button>
+          <div class="export-menu" id="export-menu" hidden>
+            <button type="button" data-export="css">Theme CSS</button>
+            <button type="button" data-export="json">Palette JSON</button>
+            <button type="button" data-export="png">Swatches PNG</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="control-rail" aria-label="Palette controls">
+        <div class="intro">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Color, made useful</p>
+          <h1>Find the feeling<br>in your image.</h1>
+          <p class="intro-copy">Extract colors, check their contrast, and preview a theme on a live portfolio.</p>
+        </div>
+
+        <section class="source-section" aria-labelledby="source-title">
+          <div class="section-heading">
+            <h2 id="source-title">Start with an image</h2>
+            <button class="text-button" id="upload-button" type="button">Choose file</button>
+          </div>
+          <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div class="drop-area" id="drop-area" role="button" tabindex="0" aria-label="Choose or drop a JPG, PNG, or WebP image">
+            <img id="source-image" src="{{ url_for('static', filename='samples/ember-ridge.png') }}" alt="Ember Ridge sample landscape">
+            <div class="drop-overlay">
+              <span class="upload-mark" aria-hidden="true">↑</span>
+              <span>Drop an image or <b>browse</b></span>
+              <small>JPG, PNG or WebP · up to 10 MB</small>
+            </div>
+            <span class="source-caption" id="source-name">Ember Ridge</span>
+          </div>
+          <div class="sample-heading">
+            <span>Or explore a sample</span>
+            <span class="subtle">3 originals</span>
+          </div>
+          <div class="sample-list" id="sample-list" aria-label="Bundled sample images">
+            <button class="sample-button is-selected" type="button" data-sample="ember-ridge" aria-pressed="true" aria-label="Use Ember Ridge sample">
+              <img src="{{ url_for('static', filename='samples/ember-ridge.png') }}" alt="">
+              <span>Ember Ridge</span>
+            </button>
+            <button class="sample-button" type="button" data-sample="lunar-bloom" aria-pressed="false" aria-label="Use Lunar Bloom sample">
+              <img src="{{ url_for('static', filename='samples/lunar-bloom.png') }}" alt="">
+              <span>Lunar Bloom</span>
+            </button>
+            <button class="sample-button" type="button" data-sample="tidal-cove" aria-pressed="false" aria-label="Use Tidal Cove sample">
+              <img src="{{ url_for('static', filename='samples/tidal-cove.png') }}" alt="">
+              <span>Tidal Cove</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="palette-section" aria-labelledby="palette-title">
+          <div class="section-heading">
+            <h2 id="palette-title">Extracted palette</h2>
+            <label class="select-label">
+              <span class="visually-hidden">Palette size</span>
+              <select id="palette-count" aria-label="Number of palette colors">
+                <option value="3">3 colors</option>
+                <option value="4">4 colors</option>
+                <option value="5" selected>5 colors</option>
+                <option value="6">6 colors</option>
+                <option value="7">7 colors</option>
+                <option value="8">8 colors</option>
+              </select>
+            </label>
+          </div>
+          <div class="palette-status" id="palette-status" role="status" aria-live="polite">Loading the first sample…</div>
+          <div class="palette-strip" id="palette-strip" aria-label="Color proportions"></div>
+          <div class="swatch-list" id="swatch-list" aria-live="polite"></div>
+          <div class="palette-meta">
+            <span id="processing-summary">Waiting for analysis</span>
+            <span class="engine-tag">K-Means · Python</span>
+          </div>
+          <div class="control-actions">
+            <button class="button button-primary" id="regenerate" type="button" disabled>Regenerate palette</button>
+            <button class="button button-quiet" id="reset" type="button">Reset</button>
+          </div>
+        </section>
+
+        <p class="privacy-note"><span aria-hidden="true">◌</span> Uploads are analyzed in memory and never saved.</p>
+      </section>
+
+      <section class="preview-column" aria-labelledby="preview-title">
+        <div class="preview-toolbar">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> The palette in practice</p>
+            <h2 id="preview-title">A living website theme</h2>
+          </div>
+          <div class="preview-controls">
+            <div class="device-toggle" role="group" aria-label="Preview size">
+              <button id="desktop-preview" type="button" aria-pressed="true" aria-label="Desktop preview" title="Desktop preview">▱</button>
+              <button id="mobile-preview" type="button" aria-pressed="false" aria-label="Mobile preview" title="Mobile preview">▯</button>
+            </div>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="mode-toggle" role="group" aria-label="Website theme">
+              <button id="light-mode" type="button" aria-pressed="true">Light</button>
+              <button id="dark-mode" type="button" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="portfolio-frame" id="portfolio-frame" aria-label="Personal portfolio preview">
+            <div class="portfolio">
+              <nav class="portfolio-nav" aria-label="Portfolio navigation">
+                <a class="portfolio-name" href="#portfolio-top">Kushal Gajjar<span>.</span></a>
+                <div class="portfolio-links">
+                  <a href="#selected-work">Work</a>
+                  <a href="#about">About</a>
+                  <a class="contact-link" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
+                </div>
+              </nav>
+              <section class="portfolio-hero" id="portfolio-top">
+                <div class="hero-copy">
+                  <p class="portfolio-kicker"><span></span> Portfolio <b>/</b> 2026</p>
+                  <h2>Creative<br><em>developer<span>.</span></em></h2>
+                  <p class="portfolio-bio">I build thoughtful websites and practical tools for everyday problems.</p>
+                  <a class="portfolio-cta" href="#selected-work">Explore work <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="artwork-wrap">
+                  <svg id="palette-artwork" class="palette-artwork" viewBox="0 0 640 560" role="img" aria-labelledby="artwork-title artwork-description">
+                    <title id="artwork-title">Palette-driven abstract ribbon</title>
+                    <desc id="artwork-description">An abstract shape composed from the extracted colors.</desc>
+                    <defs>
+                      <linearGradient id="ribbon-glaze" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="var(--art-a)"></stop>
+                        <stop offset=".52" stop-color="var(--art-b)"></stop>
+                        <stop offset="1" stop-color="var(--art-c)"></stop>
+                      </linearGradient>
+                      <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="170%">
+                        <feDropShadow dx="0" dy="20" stdDeviation="17" flood-color="var(--art-shadow)" flood-opacity=".28"></feDropShadow>
+                      </filter>
+                    </defs>
+                    <circle class="art-halo" cx="334" cy="275" r="205"></circle>
+                    <path class="orbit orbit-one" d="M112 278C140 93 416 46 524 204c105 154-72 314-251 249C116 401 63 237 211 135c107-74 258-8 275 97 20 123-124 225-250 155-97-55-82-176 18-216 78-31 152 18 153 85" fill="none" stroke="url(#ribbon-glaze)" stroke-width="46" stroke-linecap="round" filter="url(#soft-shadow)"></path>
+                    <path class="orbit orbit-two" d="M179 106c111-49 270 18 279 119 11 123-139 198-241 120-91-69-30-198 69-182 80 13 100 112 39 155" fill="none" stroke="var(--art-d)" stroke-width="17" stroke-linecap="round"></path>
+                    <circle class="art-dot art-dot-one" cx="116" cy="280" r="9"></circle>
+                    <circle class="art-dot art-dot-two" cx="478" cy="154" r="6"></circle>
+                    <circle class="art-dot art-dot-three" cx="430" cy="449" r="8"></circle>
+                  </svg>
+                  <span class="artwork-caption">Color in motion</span>
+                </div>
+              </section>
+              <section class="portfolio-work" id="selected-work">
+                <div class="work-heading"><h3>Selected work</h3><span>01 — 02</span></div>
+                <div class="work-grid">
+                  <a class="work-tile work-tile-one" href="#about"><span class="tile-index">01</span><strong>Artemiis</strong><span class="tile-note">A quieter kind of commerce</span></a>
+                  <a class="work-tile work-tile-two" href="#contact"><span class="tile-index">02</span><strong>uDecider</strong><span class="tile-note">Make the next choice</span></a>
+                </div>
+              </section>
+              <footer class="portfolio-footer" id="about">
+                <span>Made with curiosity.</span>
+                <span id="contact">Kushal Gajjar · 2026</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-foot">
+          <div class="contrast-readout" id="contrast-readout" role="status" aria-live="polite">
+            <span class="contrast-mark" aria-hidden="true">✓</span>
+            <span>Contrast checks appear with your palette.</span>
+          </div>
+          <button class="text-button css-button" id="view-css" type="button" disabled>View CSS variables <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+    </main>
+
+    <dialog class="code-dialog" id="css-dialog" aria-labelledby="dialog-title">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">Ready to use</p><h2 id="dialog-title">Theme CSS</h2></div>
+          <button class="icon-button" id="close-dialog" type="submit" aria-label="Close dialog">×</button>
+        </div>
+        <p class="dialog-copy" id="dialog-copy-help">These theme tokens are tuned for contrast. The extracted palette above keeps the image’s original colors.</p>
+        <textarea id="css-output" readonly aria-label="Generated CSS variables"></textarea>
+        <div class="dialog-actions">
+          <span id="dialog-message" role="status"></span>
+          <button class="button button-primary" id="dialog-copy" type="button">Copy CSS</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

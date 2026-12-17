@@ -1,0 +1,75 @@
+{
+  "dataset": "data/sample_pixels.csv",
+  "dataset_rows": 48000,
+  "image_count": 3,
+  "image_ids": [
+    "ember-ridge",
+    "lunar-bloom",
+    "tidal-cove"
+  ],
+  "clustering": {
+    "algorithm": "sklearn.cluster.KMeans",
+    "random_state": 42,
+    "n_init": 10,
+    "max_iter": 100,
+    "color_reconstruction_error": "RMSE over all RGB channels between sampled pixel values and their assigned rounded cluster center, on a 0-255 scale.",
+    "processing_time": "K-Means fit_predict wall time; silhouette time excluded.",
+    "silhouette": "Euclidean silhouette score using deterministic random_state=42 subsampling up to 2,000 dataset rows; omitted when fewer than two clusters are present or the score is invalid."
+  },
+  "results": [
+    {
+      "requested_k": 3,
+      "effective_k": 3,
+      "inertia": 217822125.1,
+      "silhouette_score": 0.505698,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 38.894459,
+      "processing_ms": 326.266
+    },
+    {
+      "requested_k": 4,
+      "effective_k": 4,
+      "inertia": 157236636.2,
+      "silhouette_score": 0.498812,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 33.046406,
+      "processing_ms": 322.993
+    },
+    {
+      "requested_k": 5,
+      "effective_k": 5,
+      "inertia": 107632002.3,
+      "silhouette_score": 0.491082,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 27.340916,
+      "processing_ms": 429.606
+    },
+    {
+      "requested_k": 6,
+      "effective_k": 6,
+      "inertia": 77932342.9,
+      "silhouette_score": 0.53096,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 23.265215,
+      "processing_ms": 328.284
+    },
+    {
+      "requested_k": 7,
+      "effective_k": 7,
+      "inertia": 62875882.8,
+      "silhouette_score": 0.546215,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 20.898369,
+      "processing_ms": 273.31
+    },
+    {
+      "requested_k": 8,
+      "effective_k": 8,
+      "inertia": 52381098.6,
+      "silhouette_score": 0.540273,
+      "silhouette_note": null,
+      "reconstruction_rmse_rgb": 19.075121,
+      "processing_ms": 545.689
+    }
+  ]
+}
